@@ -12,7 +12,11 @@
     "test-api-generic": "DOTENV_CONFIG_PATH=.env jest --setupFiles dotenv/config -- __tests__/api/api.users-generic.test.js --forceExit",
     "test": "DOTENV_CONFIG_PATH=.env jest --setupFiles dotenv/config  --forceExit && node db-cleanup.js",
     "performance": "artillery run __tests__/performance/performance-test.yml --output performance.json && node db-cleanup.js",
-    "report": "artillery report --output performance.html performance.json"
+    "report": "artillery report --output performance.html performance.json",
+    "start:instr": "INSTRUMENTATION=1 node server.js",
+    "instr:analyse": "node instrumentation/analyse.js",
+    "instr:clean": "node -e \"require('fs').rmSync('logs',{recursive:true,force:true})\"",
+    "coverage": "c8 --include=server.js --include='endpoints/**' --include='models/**' --reporter=text --reporter=html node coverage-server.js"
   },
   "keywords": [
     "software",
@@ -31,13 +35,16 @@
     "dotenv": "latest",
     "express": "^4.19.2",
     "express-flash": "latest",
-    "jsonwebtoken": "latest",
     "express-jwt": "^8.4.1",
     "express-session": "latest",
     "express-validator": "latest",
     "jest": "latest",
     "jest-measure": "latest",
+    "jsonwebtoken": "latest",
     "jwks-rsa": "latest",
     "mongoose": "^6.10.0"
+  },
+  "devDependencies": {
+    "c8": "^12.0.0"
   }
 }
