@@ -2,8 +2,10 @@ const mongoose = require("mongoose");
 const express = require("express");
 
 require('dotenv').config();
+const instr = require("./instrumentation/instr"); // LO2
 
 const app = express();
+app.use(instr.timer); // LO2
 app.use(express.json());
 
 require('./endpoints/users')(app);

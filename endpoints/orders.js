@@ -8,6 +8,8 @@ const User = user.User;
 const order = require("../models/order");
 const Order = order.Order;
 
+const instr = require("../instrumentation/instr"); // LO2
+
 module.exports = (app) => {
 
   /* Get orders of any user. */
@@ -81,6 +83,7 @@ module.exports = (app) => {
       // Obtain orders only if respective user exists.
       if(userExists) {
         const insertedOrder = await newOrder.save();
+        instr.log("order", { type: req.body.type, result: "accepted" }); // LO2
         return res.status(201).json(insertedOrder);
       } else {
         return res.status(400).json({
@@ -88,6 +91,7 @@ module.exports = (app) => {
         });
       }
     } catch(error) {
+      instr.log("order", { type: req.body.type, result: "rejected" }); // LO2
       console.log(error);
       return res.status(400).json({
         "message": "Bad Request."

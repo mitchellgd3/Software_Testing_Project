@@ -11,6 +11,8 @@ const Order = order.Order;
 
 const {authenticateToken} = require("./auth");
 
+const instr = require("../instrumentation/instr"); // LO2
+
 module.exports = (app) => {
 
   /****** User Authentication Tasks. ******/
@@ -32,6 +34,7 @@ module.exports = (app) => {
       data.password = bcrypt.hashSync(req.body.password, 8);
       const newUser = new User(data);  
       const insertedUser = await newUser.save();
+      instr.log("register", { requestedRole: req.body.role, givenRole: insertedUser.role }); // LO2
       return res.status(201).json(insertedUser);
     } else {
       return res.status(409).json({

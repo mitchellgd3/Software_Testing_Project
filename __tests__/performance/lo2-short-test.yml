@@ -1,0 +1,84 @@
+# LO2 short test, same as lo2-performance-test.yml but only 2 rounds (about 16 seconds)
+config:
+  target: "http://localhost:3000"
+  phases:
+    # 10 users start in the first second and each runs the scenario once
+    - duration: 1
+      arrivalCount: 10
+  processor: "./lo2-performance-helper.js"
+  plugins:
+    metrics-by-endpoint:
+      # Group metrics by request name rather than URL
+      # To focus per-scenario, set this to false
+      useOnlyRequestNames: true
+
+scenarios:
+  - name: "Register, login and apply multiple order actions"
+    flow:
+      # Check API
+      - get:
+          url: "/"
+
+      # Register and log in
+      - post:
+          url: "/register"
+          beforeRequest: generateSignupData
+          json:
+            name: "{{ name }}"
+            email: "{{ email }}"
+            password: "{{ password }}"
+            role: "{{ role }}"
+            address: "{{ address }}"
+
+      - post:
+          url: "/login"
+          json:
+            email: "{{ email }}"
+            password: "{{ password }}"
+          capture:
+            # Save the login token for the order requests below
+            - json: "$.accessToken"
+              as: "accessToken"
+
+      # Repeat the order actions: 2 rounds x 8 seconds = about 16 seconds
+      - loop:
+          # Order placement
+          - post:
+              url: "/order"
+              beforeRequest: generateOrderData
+              headers:
+                Authorization: 'Bearer {{ accessToken }}'
+              json:
+                type: "{{ type }}"
+                description: "{{ description }}"
+              capture:
+                # Save the order id, so we update and delete this same order
+                - json: "$._id"
+                  as: "orderID"
+          - think: 2 # wait 2 seconds, like a real user would
+
+          # Access actions
+          - get:
+              url: "/orders/all"
+              headers:
+                Authorization: 'Bearer {{ accessToken }}'
+          - think: 2
+
+          # Modification/Deletion Actions
+          - put:
+              url: "/order"
+              beforeRequest: generateUpdatedOrderData
+              headers:
+                Authorization: 'Bearer {{ accessToken }}'
+              json:
+                _id: "{{ orderID }}"
+                type: "{{ type }}"
+                description: "{{ description }}"
+          - think: 2
+
+          - delete:
+              url: "/order/{{ orderID }}"
+              headers:
+                Authorization: 'Bearer {{ accessToken }}'
+          - think: 2
+        count: 2
