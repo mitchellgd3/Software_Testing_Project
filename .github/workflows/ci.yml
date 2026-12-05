@@ -1,0 +1,44 @@
+# LO5 CI pipeline automated test run on GitHub for every push
+name: CI
+
+# Triggers every push, plus a manual run from the Actions tab
+on: [push, workflow_dispatch]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    # MongoDB database for the tests, on port 27017 (same address as .env)
+    services:
+      mongo:
+        image: mongo:6
+        ports:
+          - 27017:27017
+
+    steps:
+      # Copy of the repository code
+      - uses: actions/checkout@v6
+
+      # Node.js this is needed for the server and the tests
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+
+      # Packages installed at the exact versions in package-lock.json
+      - name: Install packages
+        run: npm ci
+
+      # Server started in the background, with a short wait until ready
+      - name: Start the server
+        run: |
+          node server.js &
+          sleep 5
+
+      # The 7 unit tests for box types
+      - name: Run the unit tests
+        run: DOTENV_CONFIG_PATH=.env npx jest --setupFiles dotenv/config --forceExit __tests__/unit
+
+      # All 57 tests. Any failing test fails the whole run.
+      # S4 currently fails as /register still allows sign-up as Admin
+      - name: Run all the tests
+        run: npm test
